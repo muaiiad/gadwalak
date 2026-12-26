@@ -33,11 +33,7 @@ if config.cors_origins:
 
 StudentId = Annotated[
     int,
-    Path(
-        gt=0,
-        le=999_999_999_999,
-        description='The positive student seat number.',
-    ),
+    Path(description='Student seat number: 10 or 11 digits, starting with 20.'),
 ]
 DatabaseConnection = Annotated[sqlite3.Connection, Depends(get_db)]
 
@@ -52,6 +48,13 @@ def get_student_info(
     connection: DatabaseConnection,
 ) -> StudentScheduleResponse:
     """Fetch a student's profile, enrolled courses, and scheduled exams."""
+    seat_number = str(student_id)
+    if len(seat_number) not in (10, 11) or not seat_number.startswith('20'):
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+            detail='Invalid seat number.',
+        )
+
     student_row = fetch_student(connection, student_id)
     if student_row is None:
         logger.warning('No student found for seat number %s.', student_id)
